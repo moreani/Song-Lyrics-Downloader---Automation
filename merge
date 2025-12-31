@@ -1,0 +1,26 @@
+#!/bin/bash
+# Merge all lyrics txt files into one file
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+echo "🎵 Merging all lyrics files..."
+echo ""
+
+if [ ! -d "genius_urls_txt" ]; then
+    echo "❌ Error: genius_urls_txt folder not found!"
+    exit 1
+fi
+
+if ! command -v python3 &> /dev/null; then
+    echo "❌ Error: python3 not found!"
+    exit 1
+fi
+
+python3 merge_lyrics.py
+
+echo ""
+echo "✅ Merge complete!"
+echo "   Check 'merged' folder for the merged lyrics file"

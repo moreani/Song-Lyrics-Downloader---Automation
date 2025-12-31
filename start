@@ -1,0 +1,56 @@
+#!/bin/bash
+# Start script for Genius URL Finder automation
+
+set -e
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+echo "🎵 Starting Genius URL Finder Automation..."
+echo ""
+
+# Check if Excel file exists
+if [ ! -f "Song Lyrics Download Template.xlsx" ]; then
+    echo "❌ Error: Excel file 'Song Lyrics Download Template.xlsx' not found!"
+    echo "   Please ensure the file is in the project root directory."
+    exit 1
+fi
+
+# Check if Python is available
+if ! command -v python3 &> /dev/null; then
+    echo "❌ Error: python3 not found. Please install Python 3."
+    exit 1
+fi
+
+# Check if required packages are installed
+if ! python3 -c "import playwright" 2>/dev/null; then
+    echo "⚠️  Warning: Playwright not installed."
+    echo "   Running setup script first..."
+    if [ -f "scripts/setup.sh" ]; then
+        chmod +x scripts/setup.sh
+        ./scripts/setup.sh
+    else
+        echo "   Please run: pip install -r requirements.txt && python -m playwright install"
+        exit 1
+    fi
+fi
+
+# Run the automation
+echo "🚀 Launching automation..."
+echo "📊 Processing all 163 songs from Excel..."
+echo "⏭️  Skipping already processed songs (marked as 'Done' or 'Not Found')"
+echo "⏭️  Skipping songs below 70.0 matching threshold"
+echo ""
+
+python3 src/genius_url_finder.py \
+    --input "Song Lyrics Download Template.xlsx" \
+    --output-dir "genius_urls_txt" \
+    --timeout-ms 30000 \
+    --pause-seconds 0.1
+
+echo ""
+echo "✅ Automation complete!"
+echo "   Check the 'genius_urls_txt' folder for results."
+echo "   Check the 'logs' folder for detailed logs."
+
