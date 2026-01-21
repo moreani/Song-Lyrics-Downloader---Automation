@@ -1,0 +1,63 @@
+#!/bin/bash
+# Optimized start script for fastest download with full features (lyrics + screenshots)
+# Uses parallel processing with 4-8 workers
+
+set -e
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")\" && pwd)"
+cd "$SCRIPT_DIR"
+
+echo "🎵 Starting Optimized Genius URL Finder (Parallel + Full Features)"
+echo "📊 Features: URLs + Lyrics + Screenshots"
+echo ""
+
+# Check if Excel file exists
+if [ ! -f "Song Lyrics Download Template.xlsx" ]; then
+    echo "❌ Error: Excel file 'Song Lyrics Download Template.xlsx' not found!"
+    echo "   Please ensure the file is in the project root directory."
+    exit 1
+fi
+
+# Check if Python is available
+if ! command -v python3 &> /dev/null; then
+    echo "❌ Error: python3 not found. Please install Python 3."
+    exit 1
+fi
+
+# Check if required packages are installed
+if ! python3 -c "import playwright" 2>/dev/null; then
+    echo "⚠️  Warning: Playwright not installed."
+    echo "   Running setup script first..."
+    if [ -f "scripts/setup.sh" ]; then
+        chmod +x scripts/setup.sh
+        ./scripts/setup.sh
+    else
+        echo "   Please run: pip install -r requirements.txt && python -m playwright install"
+        exit 1
+    fi
+fi
+
+# Determine worker count (default 4, can be overridden)
+WORKERS=${1:-4}
+if [ "$WORKERS" -lt 1 ] || [ "$WORKERS" -gt 8 ]; then
+    echo "⚠️  Worker count must be 1-8. Using default: 4"
+    WORKERS=4
+fi
+
+echo "🚀 Launching with $WORKERS parallel workers..."
+echo "⏭️  Skipping already processed songs"
+echo "📥 Downloading: URLs + Lyrics + Screenshots"
+echo ""
+
+# Run with parallel processing
+python3 src/genius_url_finder_parallel.py \
+    --input "Song Lyrics Download Template.xlsx" \
+    --output-dir "genius_urls_txt" \
+    --workers "$WORKERS"
+
+echo ""
+echo "✅ Download complete!"
+echo "   Check 'genius_urls_txt/' for .txt files"
+echo "   Check 'screenshots/' for full-page screenshots"
+echo "   Check 'logs/' for detailed logs"

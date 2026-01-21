@@ -25,13 +25,14 @@ from src.genius_url_finder import search_genius, extract_lyrics_from_page, take_
 df_lock = Lock()
 
 def process_single_song(song_data, output_dir, logger):
-    """Process a single song (runs in parallel)."""
+    """Process a single song (runs in parallel). Includes lyrics extraction and screenshots."""
     idx, title_raw, artist_raw, title_col, artist_col, album_col = song_data
     
     try:
         from playwright.sync_api import sync_playwright
         from src.utils.io_helpers import safe_filename
         from src.utils.fuzzy import clean_title
+        from src.genius_url_finder import extract_lyrics_from_page, take_full_page_screenshot
         
         # Check if file already exists
         title = clean_title(title_raw)
@@ -51,7 +52,7 @@ def process_single_song(song_data, output_dir, logger):
             artist_names_str = ', '.join(artists) if artists else artist_raw
             query = f'"{title}" {artist_names_str}'
             
-            # Search
+            # Search (includes navigation to song page + lyrics extraction)
             candidates = search_genius(page, query, logger=logger)
             
             if not candidates:
@@ -73,7 +74,7 @@ def process_single_song(song_data, output_dir, logger):
             score = score_candidate(title, artists, candidate_text) if candidate_text else 100.0
             
             if score >= 70.0:
-                # Save file
+                # Save file (with lyrics and screenshot)
                 save_song_file(output_dir, title, artist_raw, best_url, lyrics_text, screenshot_path, logger=logger)
                 context.close()
                 return (idx, best_url, "Done", score)
@@ -86,14 +87,14 @@ def process_single_song(song_data, output_dir, logger):
         return (idx, None, f"Error - {str(e)[:50]}", None)
 
 def main():
-    parser = argparse.ArgumentParser(description="Parallel Genius URL Finder (4x faster)")
+    parser = argparse.ArgumentParser(description="Parallel Genius URL Finder with full features (lyrics + screenshots)")
     parser.add_argument('--input', default='Song Lyrics Download Template.xlsx', help='Excel file path')
     parser.add_argument('--sheet', default=0, help='Sheet index or name')
     parser.add_argument('--title-col', default='track_name', help='Title column')
     parser.add_argument('--artist-col', default='artist_names', help='Artist column')
     parser.add_argument('--album-col', default='album_name', help='Album column')
     parser.add_argument('--output-dir', default='genius_urls_txt', help='Output directory')
-    parser.add_argument('--workers', type=int, default=4, help='Number of parallel workers (default: 4)')
+    parser.add_argument('--workers', type=int, default=4, help='Number of parallel workers (default: 4, recommended: 4-8)')
     parser.add_argument('--max-rows', type=int, default=None, help='Limit rows for testing')
     parser.add_argument('--log-level', default='INFO', choices=['DEBUG', 'INFO', 'WARNING', 'ERROR'])
     
